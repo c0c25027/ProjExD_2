@@ -58,6 +58,7 @@ def gameover(screen: pg.Surface) -> None:
     time.sleep(5)
     print("ゲームオーバー")
 
+
 def init_bb_imgs() :
     """
     サイズの異なる爆弾Surfaceのリストと加速度のリストを生成して返す
@@ -73,15 +74,42 @@ def init_bb_imgs() :
     return bb_imgs, bb_accs
 
 
+def get_kk_imgs() -> dict[tuple[int, int], pg.Surface]:
+    """
+    移動量の合計値タプルをキー、対応する向きのこうかとん画像Surfaceを値とした辞書を返す
+    戻り値: 移動量タプルとこうかとん画像Surfaceの辞書
+    """
+    kk_img = pg.transform.rotozoom(pg.image.load("fig/3.png"), 0, 0.9)
+    left_dict = {
+        (0, 0): kk_img,
+        (-5, 0): kk_img,
+        (-5, -5): pg.transform.rotozoom(kk_img, -45, 1.0),
+        (-5, +5): pg.transform.rotozoom(kk_img, 45, 1.0),
+    }
+
+    kk_img = pg.transform.flip(kk_img, True, False)
+    right_dict = {
+        (+5, 0): kk_img,
+        (+5, -5): pg.transform.rotozoom(kk_img, 45, 1.0),
+        (+5, +5): pg.transform.rotozoom(kk_img, -45, 1.0),
+        (0, -5): pg.transform.rotozoom(kk_img, 90, 1.0),
+        (0, +5): pg.transform.rotozoom(kk_img, -90, 1.0),
+    }
+
+    return left_dict | right_dict
+
+
 def main():
     pg.display.set_caption("逃げろ！こうかとん")
     screen = pg.display.set_mode((WIDTH, HEIGHT))
     bg_img = pg.image.load("fig/pg_bg.jpg")
-    kk_img = pg.transform.rotozoom(pg.image.load("fig/3.png"), 0, 0.9)
+    kk_imgs = get_kk_imgs()
+    kk_img = kk_imgs[(0, 0)]
     kk_rct = kk_img.get_rect()
     kk_rct.center = 300, 200
     clock = pg.time.Clock()
     tmr = 0
+
     bb_imgs, bb_accs = init_bb_imgs()
     bb_img = bb_imgs[0]
     bb_rct = bb_img.get_rect()
@@ -107,7 +135,9 @@ def main():
         kk_rct.move_ip(sum_mv)
         if check_bound(kk_rct) != (True, True):
             kk_rct.move_ip(-sum_mv[0], -sum_mv[1])
+        kk_img = kk_imgs[tuple(sum_mv)]
         screen.blit(kk_img, kk_rct)
+
 
         idx = min(tmr // 500, 9)
         avx = vx * bb_accs[idx]
