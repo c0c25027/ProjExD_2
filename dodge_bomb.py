@@ -2,6 +2,7 @@ import os
 import random
 import sys
 import time
+import math
 import pygame as pg
 
 
@@ -99,6 +100,28 @@ def get_kk_imgs() -> dict[tuple[int, int], pg.Surface]:
     return left_dict | right_dict
 
 
+def calc_orientation(
+    org: pg.Rect,
+    dst: pg.Rect,
+    current_xy: tuple[float, float],
+) -> tuple[float, float]:
+    """
+    orgから見てdstがある方向への速度ベクトル（ノルム√50）を計算して返す
+    ただし距離が300未満の場合は慣性としてcurrent_xyをそのまま返す
+    引数 org: 爆弾Rect
+    引数 dst: こうかとんRect
+    引数 current_xy: 現在の速度ベクトル(vx, vy)
+    戻り値: 次の速度ベクトル(vx, vy)
+    """
+    dx = dst.centerx - org.centerx
+    dy = dst.centery - org.centery
+    norm = math.sqrt(dx ** 2 + dy ** 2)
+    if norm < 300:
+        return current_xy
+    scale = math.sqrt(50) / norm
+    return dx * scale, dy * scale
+
+
 def main():
     pg.display.set_caption("逃げろ！こうかとん")
     screen = pg.display.set_mode((WIDTH, HEIGHT))
@@ -113,8 +136,8 @@ def main():
     bb_imgs, bb_accs = init_bb_imgs()
     bb_img = bb_imgs[0]
     bb_rct = bb_img.get_rect()
-    bb_rct.centerx = random.randint(0, WIDTH)
-    bb_rct.centery = random.randint(0, HEIGHT)
+    bb_rct.centerx = random.randint(10, WIDTH-10)
+    bb_rct.centery = random.randint(10, HEIGHT-10)
     vx, vy = +5, +5
     while True:
         for event in pg.event.get():
@@ -138,7 +161,7 @@ def main():
         kk_img = kk_imgs[tuple(sum_mv)]
         screen.blit(kk_img, kk_rct)
 
-
+        vx, vy = calc_orientation(bb_rct, kk_rct, (vx, vy))
         idx = min(tmr // 500, 9)
         avx = vx * bb_accs[idx]
         avy = vy * bb_accs[idx]
