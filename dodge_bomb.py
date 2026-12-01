@@ -1,8 +1,9 @@
+import math
 import os
 import random
 import sys
 import time
-import math
+
 import pygame as pg
 
 
@@ -16,7 +17,7 @@ DELTA = {
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
 
-def check_bound(obj_rct: pg.Rect):
+def check_bound(obj_rct: pg.Rect) -> tuple[bool, bool]:
     """
     引数：こうかとんRect or 爆弾Rect
     戻り値：横方向・縦方向の真理値タプル（True：画面内／False：画面外）
@@ -35,6 +36,7 @@ def gameover(screen: pg.Surface) -> None:
     こうかとんに爆弾が着弾した際に，画面をブラックアウトし，
     泣いているこうかとん画像と「Game Over」の文字列を5秒間表示させる
     引数 screen: 画面Surface
+    戻り値: なし
     """
     black_img = pg.Surface((WIDTH, HEIGHT))
     pg.draw.rect(black_img, (0, 0, 0), pg.Rect(0, 0, WIDTH, HEIGHT))
@@ -52,17 +54,15 @@ def gameover(screen: pg.Surface) -> None:
     screen.blit(cry_k_img, cry_k_rct_l)
     screen.blit(cry_k_img, cry_k_rct_r)
 
-
-
-
     pg.display.update()
     time.sleep(5)
     print("ゲームオーバー")
 
 
-def init_bb_imgs() :
+def init_bb_imgs() -> tuple[list[pg.Surface], list[int]]:
     """
     サイズの異なる爆弾Surfaceのリストと加速度のリストを生成して返す
+    引数: なし
     戻り値: タプル（爆弾Surfaceのリスト, 加速度のリスト）
     """
     bb_imgs = []
@@ -78,6 +78,7 @@ def init_bb_imgs() :
 def get_kk_imgs() -> dict[tuple[int, int], pg.Surface]:
     """
     移動量の合計値タプルをキー、対応する向きのこうかとん画像Surfaceを値とした辞書を返す
+    引数: なし
     戻り値: 移動量タプルとこうかとん画像Surfaceの辞書
     """
     kk_img = pg.transform.rotozoom(pg.image.load("fig/3.png"), 0, 0.9)
@@ -88,6 +89,7 @@ def get_kk_imgs() -> dict[tuple[int, int], pg.Surface]:
         (-5, +5): pg.transform.rotozoom(kk_img, 45, 1.0),
     }
 
+    # 右向きと上下の向きは、左右反転した画像から作成します
     kk_img = pg.transform.flip(kk_img, True, False)
     right_dict = {
         (+5, 0): kk_img,
@@ -96,7 +98,6 @@ def get_kk_imgs() -> dict[tuple[int, int], pg.Surface]:
         (0, -5): pg.transform.rotozoom(kk_img, 90, 1.0),
         (0, +5): pg.transform.rotozoom(kk_img, -90, 1.0),
     }
-
     return left_dict | right_dict
 
 
@@ -122,7 +123,12 @@ def calc_orientation(
     return dx * scale, dy * scale
 
 
-def main():
+def main() -> None:
+    """
+    ゲームを初期化し、メインループを実行する
+    引数: なし
+    戻り値: なし（ウィンドウを閉じるか、爆弾に衝突すると終了する）
+    """
     pg.display.set_caption("逃げろ！こうかとん")
     screen = pg.display.set_mode((WIDTH, HEIGHT))
     bg_img = pg.image.load("fig/pg_bg.jpg")
@@ -136,13 +142,12 @@ def main():
     bb_imgs, bb_accs = init_bb_imgs()
     bb_img = bb_imgs[0]
     bb_rct = bb_img.get_rect()
-    bb_rct.centerx = random.randint(10, WIDTH-10)
-    bb_rct.centery = random.randint(10, HEIGHT-10)
+    bb_rct.centerx = random.randint(10, WIDTH - 10)
+    bb_rct.centery = random.randint(10, HEIGHT - 10)
     vx, vy = +5, +5
     while True:
         for event in pg.event.get():
-            
-            if event.type == pg.QUIT: 
+            if event.type == pg.QUIT:
                 return
         screen.blit(bg_img, [0, 0])
         if kk_rct.colliderect(bb_rct):
@@ -162,6 +167,7 @@ def main():
         screen.blit(kk_img, kk_rct)
 
         vx, vy = calc_orientation(bb_rct, kk_rct, (vx, vy))
+        # 500フレームごとに爆弾を拡大・加速します（最大10段階）
         idx = min(tmr // 500, 9)
         avx = vx * bb_accs[idx]
         avy = vy * bb_accs[idx]
