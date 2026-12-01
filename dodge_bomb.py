@@ -1,6 +1,7 @@
 import os
 import random
 import sys
+import time
 import pygame as pg
 
 
@@ -28,6 +29,30 @@ def check_bound(obj_rct: pg.Rect):
     return yoko, tate
 
 
+def gameover(screen: pg.Surface):
+    """こうかとんに爆弾が着弾した際に，画面をブラックアウトし，
+    泣いているこうかとん画像と「Game Over」の文字列を5秒間表示させる
+    """
+    black_img = pg.Surface((WIDTH, HEIGHT))
+    pg.draw.rect(black_img, (0, 0, 0), pg.Rect(0, 0, WIDTH, HEIGHT))
+    black_img.set_alpha(255)
+
+    fonto = pg.font.Font(None, 80)
+    txt = fonto.render("Game Over", True, (255, 255, 255))
+    txt_rct = txt.get_rect(center=(WIDTH // 2, HEIGHT // 2))
+    black_img.blit(txt, txt_rct)
+
+    cry_k_img = pg.image.load("fig/8.png")
+    cry_k_rct_l = cry_k_img.get_rect(center=(WIDTH // 2 - 200, HEIGHT // 2))
+    cry_k_rct_r = cry_k_img.get_rect(center=(WIDTH // 2 + 200, HEIGHT // 2))
+    black_img.blit(cry_k_img, cry_k_rct_l)
+    black_img.blit(cry_k_img, cry_k_rct_r)
+
+    screen.blit(black_img, [0, 0])
+    pg.display.update()
+    time.sleep(5)
+
+
 def main():
     pg.display.set_caption("逃げろ！こうかとん")
     screen = pg.display.set_mode((WIDTH, HEIGHT))
@@ -51,6 +76,7 @@ def main():
                 return
         screen.blit(bg_img, [0, 0])
         if kk_rct.colliderect(bb_rct):
+            gameover(screen)
             return
 
         key_lst = pg.key.get_pressed()
